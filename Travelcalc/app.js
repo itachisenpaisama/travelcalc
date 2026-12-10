@@ -7,7 +7,7 @@
 
 var API = 'https://script.google.com/macros/s/AKfycbxAn6mhnvX-UF2ZDvNlTbXNGwgz1M4lXZ_oY_D52lTNqwKTtR8x5dhENYinNXTQF3xeiA/exec';
 var ADMIN_KEY = '81aeb0ed1c459537e7f4a2148050b726b51e38d10e5984e6efd1454c968335c1';
-var PIN_HASH = '1f1373809e1da9ba51fb7ab88e66835ed76ec39d6196984fc6d76bd26ce6e4e3';
+var PIN_HASH = '6e857327f4143c66bddf083baa349ad84f08ee13ba8a701dffa4f86529631a8c';
 var VERSION = '3.0';
 var HOME_ADDRESS = 'Talstraße 31, 63322 Rödermark';
 var PIN_SESSION_KEY = 'travelcalc_pin_ok';
