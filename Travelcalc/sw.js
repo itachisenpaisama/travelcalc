@@ -1,7 +1,7 @@
 /* TravelCalc v3.0 Service Worker.
    Cache-first nur für lokale App Dateien. Keine Netzwerk Regeln für
    entfernte APIs. Nominatim und OSRM werden nie gecacht (immer Netz). */
-const CACHE_NAME = 'travelcalc-v3';
+const CACHE_NAME = 'travelcalc-v3.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
