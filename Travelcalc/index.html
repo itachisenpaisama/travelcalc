@@ -1,819 +1,417 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>TravelCalc — Fahrtkosten & Fahrtenbuch</title>
-  <meta name="description" content="Minimalistischer Fahrtkostenrechner mit gestaffelter Kilometerpauschale, Kundenverwaltung, Monatsübersicht und Buchhaltungs-Export.">
-  <meta name="theme-color" content="#090d16">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="TravelCalc">
-
-  <!-- Manifest & Icons -->
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-
-  <!-- Typography: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>TravelCalc</title>
+<meta name="description" content="Fahrtkosten und Nachhilfestunden buchen: Kilometerpauschale, Staffeln, Kraftstoff und komplette Stunden mit Fahrt.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TravelCalc">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="app-header">
+  <button type="button" class="logo" id="logoBtn">TravelCalc</button>
+  <div class="header-actions">
+    <a class="header-link" id="crmLink" href="../../admin.html" target="_blank" rel="noopener">CRM</a>
+    <button type="button" class="header-link" id="pinBtn">PIN</button>
+    <div class="lang-toggle" role="group" aria-label="Sprache">
+      <button type="button" data-lang="de" id="langDe" class="active">DE</button>
+      <button type="button" data-lang="en" id="langEn">EN</button>
+    </div>
+    <button type="button" class="profile-badge" id="profileBadge" title="Fahrzeug">PKW</button>
+  </div>
+</header>
 
-  <!-- Top App Header -->
-  <header class="app-header">
-    <div class="app-header__logo" id="headerLogo" role="button" tabindex="0" title="Home">
-      <div class="app-header__logo-icon">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
-          <circle cx="7" cy="17" r="2"/>
-          <circle cx="17" cy="17" r="2"/>
-        </svg>
-      </div>
-      <div class="app-header__logo-text">
-        <span class="app-header__brand">TravelCalc</span>
+<main class="container">
+
+  <!-- ============ RECHNER ============ -->
+  <section class="view active" id="view-calculator">
+    <div class="view-header">
+      <h1 data-i18n="calcTitle">Rechner</h1>
+      <p class="view-subtitle" data-i18n="calcSubtitle">Strecke, Pauschalen und Kraftstoff. Mit PIN auch eine komplette Stunde buchen.</p>
+    </div>
+
+    <div class="card">
+      <label class="field-label" for="calcPreset" data-i18n="presetLabel">Route laden</label>
+      <div class="row">
+        <select id="calcPreset" class="input grow"></select>
+        <button type="button" class="btn btn-outline" id="calcPresetAdd" title="Orte &amp; Routen">+</button>
       </div>
     </div>
 
-    <div class="app-header__actions">
-      <!-- MatheCoach CRM Link -->
-      <a href="../../admin.html" class="app-header__crm-link" title="Zum MatheCoach CRM Dashboard">
-        <span>∑ CRM</span>
-      </a>
-
-      <!-- Language Switcher Pill -->
-      <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
-        <button type="button" class="lang-btn active" data-lang="de" id="langDe">DE</button>
-        <button type="button" class="lang-btn" data-lang="en" id="langEn">EN</button>
+    <div class="card">
+      <label class="field-label" for="inputCustomer" data-i18n="customerLabel">Kunde / Schüler</label>
+      <div class="autocomplete">
+        <input id="inputCustomer" class="input" type="text" autocomplete="off" data-i18n-placeholder="customerPlaceholder" placeholder="Name eingeben">
+        <div class="suggestions" id="customerSuggestions" hidden></div>
+      </div>
+      <div class="crm-pills" id="crmPills"></div>
+      <div class="badge-row">
+        <span class="badge" id="crmBadge" hidden>✓ <span data-i18n="crmActive">Schüler aus Datenbank</span></span>
+        <span class="hint" id="crmHint"></span>
       </div>
 
-      <!-- Active Vehicle Badge -->
-      <button class="app-header__profile-badge" id="activeProfileBadge" title="Fahrzeug wechseln">
-        <span class="app-header__profile-dot"></span>
-        <span id="activeProfileBadgeName">PKW</span>
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Views Container -->
-  <main class="app-content">
-
-    <!-- ==================== VIEW 1: RECHNER (CALCULATOR) ==================== -->
-    <section class="view active" id="view-calculator">
-
-      <!-- Preset Bar (Clean Full Width Select) -->
-      <div class="preset-card">
-        <div class="preset-card__icon">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-        </div>
-        <select id="quickRouteSelect" class="preset-card__select" aria-label="Gespeicherte Route laden">
-          <option value="">Route laden / Vorlage wählen...</option>
-        </select>
-        <button type="button" class="preset-card__action" id="btnGoToRoutes" title="Routen & Orte verwalten">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-      </div>
-
-      <!-- Card 1: Kunde & Tourdetails -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span data-i18n="tourDetailsTitle">Kunde & Tourdetails</span>
-          </div>
-          <span class="clean-card__hint" data-i18n="optionalHint">Optional</span>
-        </div>
-
-        <div class="form-group">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-            <label class="form-label" for="inputCustomer" data-i18n="customerLabel" style="margin-bottom: 0;">Kunde / Schüler / Firma</label>
-            <span id="crmStudentBadge" style="font-size: 0.72rem; color: #2dd4bf; font-weight: 600; display: none;">✓ CRM-Schüler aktiv</span>
-          </div>
-          <div class="form-input-wrap">
-            <input type="text" id="inputCustomer" class="form-input" placeholder="z. B. Max Mustermann, Firma ABC..." list="customerDatalist">
-            <datalist id="customerDatalist"></datalist>
-          </div>
-          <div id="crmStudentQuickList" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;"></div>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="inputTourDate" data-i18n="dateLabel">Datum</label>
-            <input type="date" id="inputTourDate" class="form-input">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="inputTourName" data-i18n="tourNameLabel">Tourbezeichnung / Anlass</label>
-            <input type="text" id="inputTourName" class="form-input" placeholder="z. B. Nachhilfe, Kundenbesuch...">
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 2: Fahrtstrecke -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
-            <span data-i18n="tripDistanceTitle">Fahrtstrecke</span>
-          </div>
-          <button type="button" class="btn-text-action" id="btnToggleRoutePlanner">
-            <span id="toggleRoutePlannerText" data-i18n="routeCalcToggle">Start/Ziel eingeben</span>
-            <svg class="chevron-mini" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-        </div>
-
-        <!-- Expandable Route Finder -->
-        <div class="route-finder-box hidden" id="routeFinderBox">
-          <div class="route-finder-inner">
-            <div class="form-group">
-              <div class="label-with-action">
-                <label class="form-label" for="routeOrigin" data-i18n="originLabel">Startpunkt</label>
-                <select id="quickOriginSelect" class="quick-place-mini">
-                  <option value="">Ort wählen...</option>
-                </select>
-              </div>
-              <div class="form-input-wrap">
-                <input type="text" id="routeOrigin" class="form-input" placeholder="z. B. Dietzenbach oder Zuhause">
-                <button type="button" class="form-input-icon-btn" id="btnCurrentLocation" title="GPS Standort">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <div class="label-with-action">
-                <label class="form-label" for="routeDestination" data-i18n="destinationLabel">Zielort</label>
-                <select id="quickDestSelect" class="quick-place-mini">
-                  <option value="">Ort wählen...</option>
-                </select>
-              </div>
-              <input type="text" id="routeDestination" class="form-input" placeholder="z. B. Frankfurt oder Kunde...">
-            </div>
-
-            <div class="route-finder-actions">
-              <button type="button" class="btn-secondary btn-sm" id="btnCalcRouteDist">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <span data-i18n="btnCalcDist">Distanz berechnen</span>
-              </button>
-              <span id="routeCalcResultBadge" class="badge-subtle hidden">0.0 km</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Main Distance Input -->
-        <div class="form-group">
-          <label class="form-label" for="inputDistance" data-i18n="distanceOneWayLabel">Distanz (einfache Fahrt)</label>
-          <div class="form-input-wrap">
-            <input type="number" id="inputDistance" class="form-input form-input-lg" placeholder="0" step="0.1" min="0" inputmode="decimal">
-            <span class="form-input-suffix">km</span>
-          </div>
-        </div>
-
-        <!-- Full-Width Round Trip Toggle Row -->
-        <div class="toggle-row-card">
-          <div class="toggle-row-card__info">
-            <div class="toggle-row-card__title" data-i18n="roundTripTitle">Hin- & Rückfahrt</div>
-            <div class="toggle-row-card__sub" id="roundTripBadge">Einfach: 0.0 km</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="toggleRoundTrip" checked>
-            <span class="toggle-switch__slider"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Card 3: Kilometerabrechnung & Gestaffelte Pauschale -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            <span data-i18n="ratesTitle">Kilometerabrechnung & Pauschalen</span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="inputCostPerKm" data-i18n="costPerKmLabel">Kilometerpauschale (pro km)</label>
-          <div class="form-input-wrap">
-            <input type="number" id="inputCostPerKm" class="form-input" placeholder="0.30" step="0.01" min="0" inputmode="decimal">
-            <span class="form-input-suffix" id="costPerKmSuffix">€ / km</span>
-          </div>
-        </div>
-
-        <!-- Tiered Pricing Section -->
-        <div class="tiered-box">
-          <div class="tiered-box__header">
-            <div class="tiered-box__text">
-              <div class="tiered-box__title" data-i18n="tieredPricingTitle">Gestaffelte Entfernungspauschale</div>
-              <div class="tiered-box__sub" data-i18n="tieredPricingSub">Zusatzpauschale nach erreichten Kilometern</div>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" id="toggleTieredPricing" checked>
-              <span class="toggle-switch__slider"></span>
-            </label>
-          </div>
-
-          <div id="tieredPricingContent" class="tiered-box__content">
-            <!-- Active Tier Banner -->
-            <div class="active-tier-banner" id="activeTierBanner">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-              <span id="activeTierText">Keine Stufe erreicht</span>
-            </div>
-
-            <!-- Tiers Responsive List -->
-            <div class="tiers-list" id="tiersListContainer">
-              <!-- Injected dynamically via JS -->
-            </div>
-
-            <button type="button" class="btn-ghost btn-sm" id="btnAddTier">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span data-i18n="btnAddTier">Weitere Stufe hinzufügen</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 4: Kraftstoff & Verbrauch (Collapsible) -->
-      <div class="clean-card collapsible-card" id="cardFuel">
-        <div class="clean-card__header collapsible-trigger" id="fuelHeaderTrigger" role="button" tabindex="0">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v20h18"/><path d="M14 6v6a2 2 0 0 0 2 2h2V4h-2a2 2 0 0 0-2 2z"/></svg>
-            <span data-i18n="fuelCardTitle">Kraftstoff & Verbrauch</span>
-          </div>
-          <div class="collapsible-right">
-            <span class="badge-subtle" id="fuelSummaryMini">Aus Profil</span>
-            <svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-          </div>
-        </div>
-
-        <div class="collapsible-body" id="fuelCollapsibleBody">
-          <div class="form-grid-2" style="margin-top: 12px;">
-            <div class="form-group">
-              <label class="form-label" for="inputConsumption" data-i18n="consumptionLabel">Durchschnittsverbrauch</label>
-              <div class="form-input-wrap">
-                <input type="number" id="inputConsumption" class="form-input" placeholder="6.5" step="0.1" min="0" inputmode="decimal">
-                <span class="form-input-suffix">L / 100km</span>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="inputFuelPrice" data-i18n="fuelPriceLabel">Spritpreis</label>
-              <div class="form-input-wrap">
-                <input type="number" id="inputFuelPrice" class="form-input" placeholder="1.75" step="0.001" min="0" inputmode="decimal">
-                <span class="form-input-suffix" id="fuelPriceSuffix">€ / L</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-            <button type="button" class="btn-ghost btn-sm" id="btnFetchFuel">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-              <span data-i18n="btnFuelRadar">Live-Spritpreis Radar öffnen</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Calculation Results Summary Panel -->
-      <div class="results-card" id="resultsPanel">
-        <div class="results-card__top">
-          <span class="results-card__tag" data-i18n="calculatedCostTitle">Kalkulierte Fahrtkosten</span>
-          <span class="results-badge" id="resDistanceBadge">0.0 km Gesamt</span>
-        </div>
-
-        <div class="results-total-block">
-          <div class="results-total-label" data-i18n="totalCostLabel">Gesamtbetrag der Tour</div>
-          <div class="results-total-val" id="resTotalCost">0,00 €</div>
-        </div>
-
-        <div class="results-breakdown">
-          <div class="breakdown-row">
-            <span class="breakdown-row__label" data-i18n="distanceDetailLabel">Gefahrene Strecke:</span>
-            <span class="breakdown-row__val" id="resDistanceDetail">0.0 km</span>
-          </div>
-          <div class="breakdown-row">
-            <span class="breakdown-row__label" data-i18n="kmCostLabel">Kilometerpauschale:</span>
-            <span class="breakdown-row__val" id="resKmCost">0,00 €</span>
-          </div>
-          <div class="breakdown-row">
-            <span class="breakdown-row__label" data-i18n="tieredCostLabel">Gestaffelte Pauschale:</span>
-            <span class="breakdown-row__val" id="resFlatCost">0,00 €</span>
-          </div>
-          <div class="breakdown-row">
-            <span class="breakdown-row__label" data-i18n="fuelCostLabel">Kraftstoffanteil:</span>
-            <span class="breakdown-row__val" id="resFuelCost">0,00 €</span>
-          </div>
-        </div>
-
-        <div class="results-actions">
-          <button type="button" class="btn-primary btn-lg" id="btnSaveToLogbook">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            <span data-i18n="btnSaveLogbook">Tour im Fahrtenbuch speichern</span>
-          </button>
-
-          <div class="results-actions__row">
-            <button type="button" class="btn-secondary" id="btnCopySummary" title="Kopieren">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span data-i18n="btnCopy">Kopieren</span>
-            </button>
-            <button type="button" class="btn-secondary" id="btnResetCalc" title="Neu">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              <span data-i18n="btnReset">Neu</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ==================== VIEW 2: FAHRTENBUCH & BUCHHALTUNG ==================== -->
-    <section class="view" id="view-accounting">
-      <div class="view-header">
+      <div class="grid-2">
         <div>
-          <h1 class="view-title" data-i18n="accountingTitle">Fahrtenbuch & Buchhaltung</h1>
-          <p class="view-subtitle" data-i18n="accountingSubtitle">Monatsordner, Statistiken und Belege für deine Kundenabrechnung</p>
+          <label class="field-label" for="inputDate" data-i18n="dateLabel">Datum</label>
+          <input id="inputDate" class="input" type="date">
         </div>
-        <div class="view-header__actions">
-          <button type="button" class="btn-secondary btn-sm" id="btnPrintMonthReport">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span data-i18n="btnPrintMonth">Monatsbericht (PDF)</span>
-          </button>
-          <button type="button" class="btn-secondary btn-sm" id="btnExportMonthCsv">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>CSV</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Month Folders Navigation Strip -->
-      <div class="month-folder-strip" id="monthFolderStrip">
-        <!-- Injected via JS: [ Alle ] [ September 2026 ] [ August 2026 ] ... -->
-      </div>
-
-      <!-- Monthly Accounting KPI Cards -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-card__label" data-i18n="kpiTotalDistLabel">Gesamte Strecke</div>
-          <div class="kpi-card__val" id="kpiTotalKm">0,0 km</div>
-          <div class="kpi-card__meta" id="kpiTripsCount">0 Fahrten</div>
-        </div>
-        <div class="kpi-card highlight">
-          <div class="kpi-card__label" data-i18n="kpiTotalSumLabel">Gesamtbetrag</div>
-          <div class="kpi-card__val" id="kpiTotalCost">0,00 €</div>
-          <div class="kpi-card__meta" id="kpiAvgPerTrip">Ø 0,00 € / Fahrt</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-card__label" data-i18n="kpiSurchargesLabel">Pauschalen</div>
-          <div class="kpi-card__val" id="kpiSurcharges">0,00 €</div>
-          <div class="kpi-card__meta" data-i18n="kpiSurchargesMeta">Km-Satz + Staffeln</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-card__label" data-i18n="kpiFuelLabel">Kraftstoff</div>
-          <div class="kpi-card__val" id="kpiFuelTotal">0,00 €</div>
-          <div class="kpi-card__meta" id="kpiFuelLiters">0,0 L</div>
-        </div>
-      </div>
-
-      <!-- Customer Breakdown Box for the Month -->
-      <div class="clean-card" id="customerBreakdownCard">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span data-i18n="customerSummaryTitle">Kundenübersicht des Monats</span>
-          </div>
-          <span class="clean-card__hint" id="activeCustomerFilterHint" data-i18n="customerFilterHint">Klick zum Filtern</span>
-        </div>
-        <div class="customer-chips-grid" id="customerChipsContainer">
-          <!-- Injected via JS -->
-        </div>
-      </div>
-
-      <!-- Tours Search & Filter Toolbar -->
-      <div class="table-toolbar">
-        <div class="search-input-wrap">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="searchToursInput" class="form-input search-input" placeholder="Nach Kunde oder Tour suchen...">
-        </div>
-        <select id="sortToursSelect" class="form-select sort-select" aria-label="Sortierung">
-          <option value="date-desc">Neueste zuerst</option>
-          <option value="date-asc">Älteste zuerst</option>
-          <option value="cost-desc">Höchster Betrag</option>
-          <option value="cost-asc">Niedrigster Betrag</option>
-          <option value="customer-asc">Kunde (A-Z)</option>
-        </select>
-      </div>
-
-      <!-- Tours List -->
-      <div class="tours-list-container" id="toursListContainer">
-        <!-- Injected via JS -->
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 3: ORTE & ROUTEN ==================== -->
-    <section class="view" id="view-routes">
-      <div class="view-header">
         <div>
-          <h1 class="view-title" data-i18n="placesRoutesTitle">Gespeicherte Orte & Routen</h1>
-          <p class="view-subtitle" data-i18n="placesRoutesSubtitle">Wiederkehrende Kunden und Standardstrecken für sekundenschnelle Auswahl</p>
+          <label class="field-label" for="inputTime" data-i18n="timeLabel">Uhrzeit</label>
+          <input id="inputTime" class="input" type="time" value="16:00">
         </div>
       </div>
+      <label class="field-label" for="inputTourName" data-i18n="tourLabel">Tour / Anlass</label>
+      <input id="inputTourName" class="input" type="text" data-i18n-placeholder="tourPlaceholder" placeholder="z. B. Mathe-Nachhilfe">
+    </div>
 
-      <!-- Section: Gespeicherte Orte -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span data-i18n="placesTitle">Häufige Orte</span>
-          </div>
-          <button type="button" class="btn-primary btn-sm" id="btnOpenAddPlaceModal">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span data-i18n="btnAddPlace">Ort hinzufügen</span>
-          </button>
-        </div>
-
-        <div class="places-grid" id="placesGridContainer">
-          <!-- Injected via JS -->
-        </div>
-      </div>
-
-      <!-- Section: Gespeicherte Routen -->
-      <div class="clean-card" style="margin-top: 14px;">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-            <span data-i18n="routesTitle">Standard-Touren & Routen</span>
-          </div>
-          <button type="button" class="btn-primary btn-sm" id="btnOpenAddRouteModal">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span data-i18n="btnAddRoute">Route speichern</span>
-          </button>
-        </div>
-
-        <div class="routes-grid" id="routesGridContainer">
-          <!-- Injected via JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 4: FAHRZEUGE (PROFILES) ==================== -->
-    <section class="view" id="view-profiles">
-      <div class="view-header">
+    <div class="card" id="lessonCard">
+      <div class="card-title" data-i18n="lessonTitle">Stunde</div>
+      <p class="hint" id="lessonHint"></p>
+      <div class="grid-2">
         <div>
-          <h1 class="view-title" data-i18n="profilesTitle">Fahrzeug-Profile</h1>
-          <p class="view-subtitle" data-i18n="profilesSubtitle">Verbrauch, Kilometerpauschalen und Standard-Staffeln pro Fahrzeug</p>
+          <label class="field-label" for="inputDuration" data-i18n="durationLabel">Dauer (Minuten)</label>
+          <input id="inputDuration" class="input" type="number" min="15" step="15" value="90">
         </div>
-        <button type="button" class="btn-primary btn-sm" id="btnOpenNewProfileModal">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span data-i18n="btnAddProfile">Neues Fahrzeug</span>
-        </button>
-      </div>
-
-      <div class="profiles-grid" id="profilesListContainer">
-        <!-- Injected via JS -->
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 5: EINSTELLUNGEN ==================== -->
-    <section class="view" id="view-settings">
-      <div class="view-header">
         <div>
-          <h1 class="view-title" data-i18n="settingsTitle">Einstellungen</h1>
-          <p class="view-subtitle" data-i18n="settingsSubtitle">Sprache, Einheiten, optionale APIs und Datensicherung</p>
+          <label class="field-label" for="inputSubject" data-i18n="subjectLabel">Fach</label>
+          <input id="inputSubject" class="input" type="text" value="Mathe">
         </div>
       </div>
+      <label class="field-label" for="inputTopics" data-i18n="topicsLabel">Themen</label>
+      <input id="inputTopics" class="input" type="text" data-i18n-placeholder="topicsPlaceholder" placeholder="z. B. Bruchrechnen">
+      <label class="field-label" for="inputLocation" data-i18n="locationLabel">Ort</label>
+      <select id="inputLocation" class="input">
+        <option value="home" data-i18n="locHome">Beim Schüler</option>
+        <option value="office" data-i18n="locOffice">Bei mir</option>
+        <option value="online" data-i18n="locOnline">Online</option>
+      </select>
+    </div>
 
-      <!-- App Preferences -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span data-i18n="generalSettingsTitle">Allgemeine Einstellungen</span>
-          </div>
+    <div class="card">
+      <label class="field-label" for="inputDistance" data-i18n="distanceLabel">Strecke (einfache Fahrt, km)</label>
+      <input id="inputDistance" class="input" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0,0">
+      <label class="switch-row">
+        <input type="checkbox" id="roundTripToggle" checked>
+        <span data-i18n="roundTripLabel">Hin- und Rückfahrt</span>
+      </label>
+      <div class="badge-row"><span class="badge" id="distanceBadge"></span></div>
+
+      <button type="button" class="btn btn-ghost btn-block" id="routeFinderToggle" data-i18n="routeFinder">Routenfinder</button>
+      <div id="routeFinder" hidden>
+        <label class="field-label" for="inputStart" data-i18n="startLabel">Start</label>
+        <div class="row">
+          <input id="inputStart" class="input grow" type="text" data-i18n-placeholder="startPlaceholder" placeholder="Startort">
+          <button type="button" class="btn btn-outline" id="gpsBtn" title="GPS">GPS</button>
         </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="prefCurrency" data-i18n="currencyLabel">Währung</label>
-            <select id="prefCurrency" class="form-select">
-              <option value="€">EUR (€)</option>
-              <option value="CHF">CHF</option>
-              <option value="$">USD ($)</option>
-              <option value="£">GBP (£)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="prefFuelType" data-i18n="fuelTypePrefLabel">Kraftstoffsorte</label>
-            <select id="prefFuelType" class="form-select">
-              <option value="e10">Super E10</option>
-              <option value="e5">Super E5</option>
-              <option value="diesel">Diesel</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Collapsible Card: Externe APIs -->
-      <div class="clean-card collapsible-card" id="cardApis">
-        <div class="clean-card__header collapsible-trigger" id="apiHeaderTrigger" role="button" tabindex="0">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            <span data-i18n="apisTitle">APIs & Schnittstellen (Optional)</span>
-          </div>
-          <div class="collapsible-right">
-            <span class="badge-subtle" id="apiStatusSummaryBadge">Konfigurieren</span>
-            <svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-          </div>
-        </div>
-
-        <div class="collapsible-body" id="apiCollapsibleBody">
-          <p class="form-subtext" style="margin-top: 8px; margin-bottom: 14px;" data-i18n="apiHelpText">
-            Die App funktioniert standardmäßig vollständig ohne eigene API-Keys (über freies OpenStreetMap-Routing und Durchschnittspreise).
-          </p>
-
-          <!-- Google Maps API -->
-          <div class="api-card">
-            <div class="api-card__header">
-              <span class="api-card__name">Google Maps Distance Matrix</span>
-              <span class="api-key-status missing" id="googleMapsStatus">Inaktiv</span>
-            </div>
-            <div class="form-input-wrap" style="margin-top: 8px;">
-              <input type="password" id="settingGoogleMapsKey" class="form-input" placeholder="Google Cloud API-Key (AIzaSy...)">
-              <button type="button" class="form-input-icon-btn" id="btnToggleMapsKeyVisibility">👁️</button>
-            </div>
-            <div class="btn-group-row" style="margin-top: 8px;">
-              <button type="button" class="btn-secondary btn-sm" id="btnSaveMapsKey" data-i18n="btnSave">Speichern</button>
-              <button type="button" class="btn-secondary btn-sm" id="btnClearMapsKey" data-i18n="btnClear">Löschen</button>
-            </div>
-          </div>
-
-          <!-- Tankerkönig API -->
-          <div class="api-card" style="margin-top: 12px;">
-            <div class="api-card__header">
-              <span class="api-card__name">Tankerkönig API (Spritpreise DE)</span>
-              <span class="api-key-status missing" id="tankerkoenigStatus">Demo-Modus</span>
-            </div>
-            <div class="form-input-wrap" style="margin-top: 8px;">
-              <input type="password" id="settingTankerkoenigKey" class="form-input" placeholder="UUID Key">
-              <button type="button" class="form-input-icon-btn" id="btnToggleTankerKeyVisibility">👁️</button>
-            </div>
-            <div class="btn-group-row" style="margin-top: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn-secondary btn-sm" id="btnSaveTankerKey" data-i18n="btnSave">Speichern</button>
-              <button type="button" class="btn-secondary btn-sm" id="btnClearTankerKey" data-i18n="btnClear">Löschen</button>
-              <button type="button" class="btn-secondary btn-sm" id="btnUseDemoTankerKey" style="margin-left: auto; color: var(--accent-emerald);">⚡ Demo-Key</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Data Backup & Export -->
-      <div class="clean-card">
-        <div class="clean-card__header">
-          <div class="clean-card__title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-i18n="backupTitle">Datensicherung & Fahrtenbuch-Export</span>
-          </div>
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
-          <div class="btn-group-row" style="flex-wrap: wrap;">
-            <button type="button" class="btn-secondary btn-sm" id="btnExportAllJson">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span data-i18n="btnBackupExport">Backup herunterladen (JSON)</span>
-            </button>
-            <label class="btn-secondary btn-sm" style="cursor: pointer; margin-bottom: 0;">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span data-i18n="btnBackupImport">Backup einspielen</span>
-              <input type="file" id="fileImportJson" accept=".json" style="display: none;">
-            </label>
-          </div>
-
-          <div style="margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-            <button type="button" class="btn-secondary btn-danger btn-sm" id="btnResetAllData">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              <span data-i18n="btnResetAll">Alle Daten zurücksetzen</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- App Info -->
-      <div class="app-info">
-        <p><strong>TravelCalc PWA v2.2</strong></p>
-        <p data-i18n="appInfoText">Optimiert für Android & Play Store PWA. Alle Daten bleiben lokal auf deinem Gerät gespeichert.</p>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ==================== BOTTOM NAVIGATION ==================== -->
-  <nav class="bottom-nav">
-    <button type="button" class="bottom-nav__item active" data-view="calculator" id="navCalculator">
-      <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><line x1="8" y1="10" x2="8.01" y2="10"></line><line x1="12" y1="10" x2="12.01" y2="10"></line><line x1="16" y1="10" x2="16.01" y2="10"></line><line x1="8" y1="14" x2="8.01" y2="14"></line><line x1="12" y1="14" x2="12.01" y2="14"></line><line x1="8" y1="18" x2="8.01" y2="18"></line><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-      <span data-i18n="navCalc">Rechner</span>
-    </button>
-    <button type="button" class="bottom-nav__item" data-view="accounting" id="navAccounting">
-      <svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10M6 14h6"/></svg>
-      <span data-i18n="navAccounting">Fahrtenbuch</span>
-    </button>
-    <button type="button" class="bottom-nav__item" data-view="routes" id="navRoutes">
-      <svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-      <span data-i18n="navRoutes">Orte & Routen</span>
-    </button>
-    <button type="button" class="bottom-nav__item" data-view="profiles" id="navProfiles">
-      <svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-      <span data-i18n="navProfiles">Fahrzeuge</span>
-    </button>
-    <button type="button" class="bottom-nav__item" data-view="settings" id="navSettings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-      <span data-i18n="navSettings">Optionen</span>
-    </button>
-  </nav>
-
-  <!-- ==================== MODALS ==================== -->
-
-  <!-- MODAL: EDIT/SAVE TOUR -->
-  <div class="modal-overlay" id="tourModalOverlay">
-    <div class="modal">
-      <div class="modal__handle"></div>
-      <h2 class="modal__title" id="tourModalTitle" data-i18n="editTourModalTitle">Tour bearbeiten</h2>
-      
-      <input type="hidden" id="modalTourId">
-
-      <div class="form-group">
-        <label class="form-label" for="modalTourCustomer" data-i18n="customerLabel">Kunde / Schüler / Firma</label>
-        <input type="text" id="modalTourCustomer" class="form-input">
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="modalTourName" data-i18n="tourNameLabel">Tourbezeichnung / Anlass</label>
-        <input type="text" id="modalTourName" class="form-input">
-      </div>
-
-      <div class="form-grid-2">
-        <div class="form-group">
-          <label class="form-label" for="modalTourDate" data-i18n="dateLabel">Datum</label>
-          <input type="date" id="modalTourDate" class="form-input">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="modalTourDistance" data-i18n="distanceKmLabel">Strecke (km)</label>
-          <input type="number" id="modalTourDistance" class="form-input" step="0.1" min="0">
-        </div>
-      </div>
-
-      <div class="modal__footer">
-        <button type="button" class="btn-secondary" id="btnCancelTourModal" data-i18n="btnCancel">Abbrechen</button>
-        <button type="button" class="btn-primary" id="btnSaveTourModal" data-i18n="btnSave">Speichern</button>
+        <label class="field-label" for="startPlaceSelect" data-i18n="savedPlaces">Gespeicherter Ort</label>
+        <select id="startPlaceSelect" class="input"></select>
+        <label class="field-label" for="inputDest" data-i18n="destLabel">Ziel</label>
+        <input id="inputDest" class="input" type="text" data-i18n-placeholder="destPlaceholder" placeholder="Zielort">
+        <label class="field-label" for="destPlaceSelect" data-i18n="savedPlaces">Gespeicherter Ort</label>
+        <select id="destPlaceSelect" class="input"></select>
+        <button type="button" class="btn btn-secondary btn-block" id="calcRouteBtn" data-i18n="calcRouteBtn">Distanz berechnen</button>
+        <p class="hint" id="routeStatus"></p>
       </div>
     </div>
-  </div>
 
-  <!-- MODAL: ADD/EDIT PLACE -->
-  <div class="modal-overlay" id="placeModalOverlay">
-    <div class="modal">
-      <div class="modal__handle"></div>
-      <h2 class="modal__title" id="placeModalTitle" data-i18n="placeModalTitle">Ort speichern</h2>
-      
-      <input type="hidden" id="modalPlaceId">
+    <div class="card">
+      <label class="field-label" for="inputRate" data-i18n="rateLabel">Kilometerpauschale (€/km)</label>
+      <input id="inputRate" class="input" type="number" min="0" step="0.01" inputmode="decimal">
+      <label class="switch-row">
+        <input type="checkbox" id="tierToggle" checked>
+        <span data-i18n="tiersLabel">Gestaffelte Entfernungspauschale</span>
+      </label>
+      <div id="tiersList"></div>
+      <button type="button" class="btn btn-outline btn-small" id="tierAdd">+ <span data-i18n="tierAdd">Stufe hinzufügen</span></button>
+      <p class="hint" id="tierBanner"></p>
+    </div>
 
-      <div class="form-group">
-        <label class="form-label" for="modalPlaceName" data-i18n="placeNameLabel">Bezeichnung</label>
-        <input type="text" id="modalPlaceName" class="form-input" placeholder="z. B. Zuhause, Büro, Schüler Max...">
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="modalPlaceAddress" data-i18n="placeAddressLabel">Adresse / Stadt</label>
-        <input type="text" id="modalPlaceAddress" class="form-input" placeholder="z. B. Dietzenbach oder Offenbacher Str. 12">
-      </div>
-
-      <div class="modal__footer">
-        <button type="button" class="btn-secondary" id="btnCancelPlaceModal" data-i18n="btnCancel">Abbrechen</button>
-        <button type="button" class="btn-primary" id="btnSavePlaceModal" data-i18n="btnSave">Speichern</button>
+    <div class="card">
+      <button type="button" class="btn btn-ghost btn-block" id="fuelToggle" data-i18n="fuelTitle">Kraftstoff &amp; Verbrauch</button>
+      <div id="fuelBody" hidden>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="inputConsumption" data-i18n="consumptionLabel">Verbrauch (L/100 km)</label>
+            <input id="inputConsumption" class="input" type="number" min="0" step="0.1" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="inputFuelPrice" data-i18n="fuelPriceLabel">Spritpreis (€/L)</label>
+            <input id="inputFuelPrice" class="input" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <p class="hint" data-i18n="fuelHint">Spritpreis von Hand eintragen. Es gibt keine Live-Preise mehr in der App.</p>
       </div>
     </div>
-  </div>
 
-  <!-- MODAL: ADD/EDIT ROUTE -->
-  <div class="modal-overlay" id="routeModalOverlay">
-    <div class="modal">
-      <div class="modal__handle"></div>
-      <h2 class="modal__title" id="routeModalTitle" data-i18n="routeModalTitle">Route speichern</h2>
-      
-      <input type="hidden" id="modalRouteId">
-
-      <div class="form-group">
-        <label class="form-label" for="modalRouteName" data-i18n="routeNameLabel">Routenname</label>
-        <input type="text" id="modalRouteName" class="form-input" placeholder="z. B. Zuhause ➔ Max Mustermann">
-      </div>
-
-      <div class="form-grid-2">
-        <div class="form-group">
-          <label class="form-label" for="modalRouteCustomer" data-i18n="customerLabel">Kunde / Zuordnung</label>
-          <input type="text" id="modalRouteCustomer" class="form-input">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="modalRouteDistance" data-i18n="distanceOneWayLabel">Distanz (einfach km)</label>
-          <input type="number" id="modalRouteDistance" class="form-input" placeholder="18.5" step="0.1" min="0">
-        </div>
-      </div>
-
-      <div class="toggle-row-card" style="margin-bottom: 14px;">
-        <div class="toggle-row-card__info">
-          <div class="toggle-row-card__title" data-i18n="roundTripDefaultLabel">Standardmäßig Hin- & Rückfahrt</div>
-        </div>
-        <label class="toggle-switch">
-          <input type="checkbox" id="modalRouteRoundTrip" checked>
-          <span class="toggle-switch__slider"></span>
-        </label>
-      </div>
-
-      <div class="modal__footer">
-        <button type="button" class="btn-secondary" id="btnCancelRouteModal" data-i18n="btnCancel">Abbrechen</button>
-        <button type="button" class="btn-primary" id="btnSaveRouteModal" data-i18n="btnSave">Route speichern</button>
+    <div class="card result-card">
+      <div class="card-title" data-i18n="resultTitle">Ergebnis</div>
+      <dl class="result-list">
+        <div class="result-row" id="rowLessonFee" hidden><dt data-i18n="resLessonFee">Stundenpreis</dt><dd id="resLessonFee">0,00 €</dd></div>
+        <div class="result-row"><dt data-i18n="resDistance">Strecke</dt><dd id="resDistance">0 km</dd></div>
+        <div class="result-row"><dt data-i18n="resKmCharge">Kilometerpauschale</dt><dd id="resKmCharge">0,00 €</dd></div>
+        <div class="result-row"><dt data-i18n="resTier">Staffelpauschale</dt><dd id="resTier">0,00 €</dd></div>
+        <div class="result-row"><dt data-i18n="resFuel">Kraftstoff</dt><dd id="resFuel">0,00 €</dd></div>
+        <div class="result-row result-total"><dt data-i18n="resTravelTotal">Fahrt gesamt</dt><dd id="resTravelTotal">0,00 €</dd></div>
+        <div class="result-row result-grand" id="rowLessonTotal" hidden><dt data-i18n="resLessonTotal">Stunde gesamt</dt><dd id="resLessonTotal">0,00 €</dd></div>
+      </dl>
+      <div class="action-grid">
+        <button type="button" class="btn btn-primary" id="btnBook" data-i18n="btnBook">Stunde buchen</button>
+        <button type="button" class="btn btn-secondary" id="btnSaveTour" data-i18n="btnSaveTour">Nur Fahrt speichern</button>
+        <button type="button" class="btn btn-outline" id="btnCopy" data-i18n="btnCopy">Kopieren</button>
+        <button type="button" class="btn btn-ghost" id="btnReset" data-i18n="btnNew">Neu</button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- MODAL: PROFILE CREATE/EDIT -->
-  <div class="modal-overlay" id="profileModalOverlay">
-    <div class="modal">
-      <div class="modal__handle"></div>
-      <h2 class="modal__title" id="profileModalTitle" data-i18n="profileModalTitle">Fahrzeug anlegen</h2>
-
-      <input type="hidden" id="modalProfileId">
-
-      <div class="form-grid-2">
-        <div class="form-group">
-          <label class="form-label" for="modalProfileName" data-i18n="profileNameLabel">Profilname</label>
-          <input type="text" id="modalProfileName" class="form-input" placeholder="z. B. Mein Wagen">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="modalProfileVehicle" data-i18n="vehicleModelLabel">Fahrzeugmodell</label>
-          <input type="text" id="modalProfileVehicle" class="form-input" placeholder="z. B. VW Golf 2.0 TDI">
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div class="form-group">
-          <label class="form-label" for="modalProfileConsumption" data-i18n="consumptionLabel">Verbrauch (L/100km)</label>
-          <input type="number" id="modalProfileConsumption" class="form-input" placeholder="6.2" step="0.1" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="modalProfileFuelType" data-i18n="fuelTypePrefLabel">Kraftstoffart</label>
-          <select id="modalProfileFuelType" class="form-select">
-            <option value="diesel">Diesel</option>
-            <option value="e10">Super E10</option>
-            <option value="e5">Super E5</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="modalProfileCostPerKm" data-i18n="costPerKmLabel">Standard Kilometerpauschale (€/km)</label>
-        <input type="number" id="modalProfileCostPerKm" class="form-input" placeholder="0.30" step="0.01" min="0">
-      </div>
-
-      <div class="modal__footer">
-        <button type="button" class="btn-secondary" id="btnCancelProfileModal" data-i18n="btnCancel">Abbrechen</button>
-        <button type="button" class="btn-primary" id="btnSaveProfileModal" data-i18n="btnSave">Speichern</button>
+  <!-- ============ FAHRTENBUCH ============ -->
+  <section class="view" id="view-accounting">
+    <div class="view-header">
+      <h1 data-i18n="accTitle">Fahrtenbuch</h1>
+      <p class="view-subtitle" data-i18n="accSubtitle">Monatsordner, Statistiken und Belege</p>
+      <div class="row wrap">
+        <button type="button" class="btn btn-outline btn-small" id="btnCsv">CSV</button>
+        <button type="button" class="btn btn-outline btn-small" id="btnPrint" data-i18n="btnPrint">Bericht drucken</button>
       </div>
     </div>
-  </div>
+    <div class="month-bar" id="monthBar"></div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="chips" id="customerChips"></div>
+    <div class="card">
+      <input id="searchInput" class="input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Suchen: Kunde, Tour, Fahrzeug">
+      <label class="field-label" for="sortSelect" data-i18n="sortLabel">Sortierung</label>
+      <select id="sortSelect" class="input">
+        <option value="newest" data-i18n="sortNewest">Neueste zuerst</option>
+        <option value="oldest" data-i18n="sortOldest">Älteste zuerst</option>
+        <option value="highest" data-i18n="sortHighest">Höchster Betrag</option>
+        <option value="lowest" data-i18n="sortLowest">Niedrigster Betrag</option>
+        <option value="customer" data-i18n="sortCustomer">Kunde A–Z</option>
+      </select>
+    </div>
+    <div id="tourList"></div>
+    <p class="empty" id="noTours" hidden data-i18n="noTours">Keine Fahrten in dieser Auswahl.</p>
+  </section>
 
-  <!-- MODAL: GAS STATIONS -->
-  <div class="modal-overlay" id="stationsModalOverlay">
-    <div class="modal">
-      <div class="modal__handle"></div>
-      <h2 class="modal__title" data-i18n="fuelStationsTitle">Spritpreise in der Nähe</h2>
-      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px;" data-i18n="fuelStationsHelp">
-        Klicke auf eine Tankstelle, um den Literpreis direkt zu übernehmen:
-      </p>
+  <!-- ============ ORTE & ROUTEN ============ -->
+  <section class="view" id="view-routes">
+    <div class="view-header">
+      <h1 data-i18n="placesTitle">Orte &amp; Routen</h1>
+      <p class="view-subtitle" data-i18n="placesSubtitle">Häufige Orte und Standardstrecken</p>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="placesHeading">Häufige Orte</div>
+      <div id="placeList"></div>
+      <button type="button" class="btn btn-secondary btn-block" id="btnAddPlace">+ <span data-i18n="placeAdd">Ort hinzufügen</span></button>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="routesHeading">Standard-Routen</div>
+      <div id="routeList"></div>
+      <button type="button" class="btn btn-secondary btn-block" id="btnAddRoute">+ <span data-i18n="routeAdd">Route hinzufügen</span></button>
+    </div>
+  </section>
 
-      <div id="stationsListContainer" class="station-list">
-        <!-- Injected via JS -->
-      </div>
+  <!-- ============ FAHRZEUGE ============ -->
+  <section class="view" id="view-profiles">
+    <div class="view-header">
+      <h1 data-i18n="profilesTitle">Fahrzeuge</h1>
+      <p class="view-subtitle" data-i18n="profilesSubtitle">Verbrauch, Kilometerpauschalen und Staffeln pro Fahrzeug</p>
+    </div>
+    <div id="profileList"></div>
+    <button type="button" class="btn btn-secondary btn-block" id="btnAddProfile">+ <span data-i18n="profileAdd">Fahrzeug hinzufügen</span></button>
+  </section>
 
-      <div class="modal__footer">
-        <button type="button" class="btn-secondary" id="btnCloseStationsModal" data-i18n="btnClose">Schließen</button>
+  <!-- ============ OPTIONEN ============ -->
+  <section class="view" id="view-settings">
+    <div class="view-header">
+      <h1 data-i18n="settingsTitle">Optionen</h1>
+      <p class="view-subtitle" data-i18n="settingsSubtitle">Währung, Kraftstoffsorte und Datensicherung</p>
+    </div>
+    <div class="card">
+      <label class="field-label" for="selCurrency" data-i18n="currencyLabel">Währung (nur Anzeige)</label>
+      <select id="selCurrency" class="input">
+        <option value="€">EUR (€)</option>
+        <option value="CHF">CHF</option>
+        <option value="$">USD ($)</option>
+        <option value="£">GBP (£)</option>
+      </select>
+      <label class="field-label" for="selFuelType" data-i18n="fuelTypeLabel">Kraftstoffsorte</label>
+      <select id="selFuelType" class="input">
+        <option value="e10">Super E10</option>
+        <option value="e5">Super E5</option>
+        <option value="diesel">Diesel</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="backupTitle">Datensicherung</div>
+      <p class="hint" data-i18n="backupHint">Sichert Fahrzeug-Profile, Touren, Orte und Routen als JSON. Schüler und Stunden liegen in der MatheCoach Tabelle und sind hier nicht enthalten.</p>
+      <div class="action-grid">
+        <button type="button" class="btn btn-secondary" id="btnBackup" data-i18n="backupDownload">Backup herunterladen</button>
+        <button type="button" class="btn btn-outline" id="btnImport" data-i18n="backupImport">Backup einspielen</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
     </div>
+    <div class="card">
+      <div class="card-title" data-i18n="resetTitle">Zurücksetzen</div>
+      <p class="hint" data-i18n="resetHint">Löscht nur die TravelCalc Daten auf diesem Gerät. Schüler und Stunden in der MatheCoach Tabelle bleiben erhalten.</p>
+      <button type="button" class="btn btn-destructive" id="btnResetAll" data-i18n="resetBtn">Alle TravelCalc Daten löschen</button>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="appInfo">App-Info</div>
+      <p class="hint" id="appInfoText"></p>
+      <p class="hint" data-i18n="crmDataNote">Schülerdaten, Stunden und Fahrten aus gebuchten Stunden liegen in der MatheCoach Google Tabelle und sind auf allen Geräten abrufbar.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button type="button" class="bottom-nav-item active" data-view="calculator"><span class="nav-icon">▤</span><span data-i18n="navCalc">Rechner</span></button>
+  <button type="button" class="bottom-nav-item" data-view="accounting"><span class="nav-icon">▦</span><span data-i18n="navAccounting">Fahrtenbuch</span></button>
+  <button type="button" class="bottom-nav-item" data-view="routes"><span class="nav-icon">⌖</span><span data-i18n="navRoutes">Orte &amp; Routen</span></button>
+  <button type="button" class="bottom-nav-item" data-view="profiles"><span class="nav-icon">▣</span><span data-i18n="navProfiles">Fahrzeuge</span></button>
+  <button type="button" class="bottom-nav-item" data-view="settings"><span class="nav-icon">⚙</span><span data-i18n="navSettings">Optionen</span></button>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- PIN Modal -->
+<div class="modal" id="pinModal" hidden>
+  <div class="modal-card">
+    <h2 data-i18n="pinTitle">Schülerdaten freischalten</h2>
+    <p class="hint" data-i18n="pinHint">Gleiche PIN wie in der MatheCoach Verwaltung. Danach sind Schülerliste und Stunde buchen freigeschaltet, bis der Tab geschlossen wird.</p>
+    <form id="pinForm">
+      <label class="field-label" for="pinInput">PIN</label>
+      <input id="pinInput" class="input" type="password" inputmode="numeric" autocomplete="off" required>
+      <p class="error" id="pinError" hidden data-i18n="pinWrong">PIN falsch. Bitte erneut versuchen.</p>
+      <div class="action-grid">
+        <button type="submit" class="btn btn-primary" data-i18n="pinOk">Freischalten</button>
+        <button type="button" class="btn btn-ghost" id="pinCancel" data-i18n="cancel">Abbrechen</button>
+      </div>
+    </form>
+    <button type="button" class="btn btn-ghost btn-small" id="pinLogout" hidden data-i18n="pinLogout">Schülerdaten sperren</button>
   </div>
+</div>
 
-  <!-- PRINT CONTAINER -->
-  <div id="printContainer" class="print-only"></div>
-
-  <!-- TOAST NOTIFICATION -->
-  <div class="toast" id="appToast">
-    <span id="toastIcon">✓</span>
-    <span id="toastMessage">Aktion erfolgreich</span>
+<!-- Tour bearbeiten Modal -->
+<div class="modal" id="editTourModal" hidden>
+  <div class="modal-card">
+    <h2 data-i18n="editTourTitle">Tour bearbeiten</h2>
+    <form id="editTourForm">
+      <input type="hidden" id="etId">
+      <label class="field-label" for="etCustomer" data-i18n="customerLabel">Kunde / Schüler</label>
+      <input id="etCustomer" class="input" type="text" required>
+      <label class="field-label" for="etName" data-i18n="tourLabel">Tour / Anlass</label>
+      <input id="etName" class="input" type="text">
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="etDate" data-i18n="dateLabel">Datum</label>
+          <input id="etDate" class="input" type="date" required>
+        </div>
+        <div>
+          <label class="field-label" for="etDistance" data-i18n="distanceLabel">Strecke (einfach, km)</label>
+          <input id="etDistance" class="input" type="number" min="0" step="0.1" inputmode="decimal" required>
+        </div>
+      </div>
+      <label class="switch-row">
+        <input type="checkbox" id="etRoundTrip">
+        <span data-i18n="roundTripLabel">Hin- und Rückfahrt</span>
+      </label>
+      <div class="action-grid">
+        <button type="submit" class="btn btn-primary" data-i18n="save">Speichern</button>
+        <button type="button" class="btn btn-ghost" id="editTourCancel" data-i18n="cancel">Abbrechen</button>
+      </div>
+    </form>
   </div>
+</div>
 
-  <!-- MatheCoach Shared Database Layer -->
-  <script src="shared-db.js"></script>
-  <script src="app.js"></script>
+<!-- Fahrzeug Modal -->
+<div class="modal" id="profileModal" hidden>
+  <div class="modal-card">
+    <h2 id="profileModalTitle">Fahrzeug</h2>
+    <form id="profileForm">
+      <input type="hidden" id="pfId">
+      <label class="field-label" for="pfName" data-i18n="profileName">Profilname</label>
+      <input id="pfName" class="input" type="text" required>
+      <label class="field-label" for="pfVehicle" data-i18n="profileVehicle">Fahrzeug / Modell</label>
+      <input id="pfVehicle" class="input" type="text">
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="pfConsumption" data-i18n="consumptionLabel">Verbrauch (L/100 km)</label>
+          <input id="pfConsumption" class="input" type="number" min="0" step="0.1" inputmode="decimal" required>
+        </div>
+        <div>
+          <label class="field-label" for="pfRate" data-i18n="rateLabel">Kilometerpauschale (€/km)</label>
+          <input id="pfRate" class="input" type="number" min="0" step="0.01" inputmode="decimal" required>
+        </div>
+      </div>
+      <label class="field-label" for="pfFuel" data-i18n="profileFuel">Kraftstoffart</label>
+      <select id="pfFuel" class="input">
+        <option value="e10">Super E10</option>
+        <option value="e5">Super E5</option>
+        <option value="diesel">Diesel</option>
+      </select>
+      <label class="switch-row">
+        <input type="checkbox" id="pfTierToggle" checked>
+        <span data-i18n="tiersLabel">Gestaffelte Entfernungspauschale</span>
+      </label>
+      <div id="pfTiersList"></div>
+      <button type="button" class="btn btn-outline btn-small" id="pfTierAdd">+ <span data-i18n="tierAdd">Stufe hinzufügen</span></button>
+      <div class="action-grid" style="margin-top:16px">
+        <button type="submit" class="btn btn-primary" data-i18n="save">Speichern</button>
+        <button type="button" class="btn btn-ghost" id="profileCancel" data-i18n="cancel">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Ort Modal -->
+<div class="modal" id="placeModal" hidden>
+  <div class="modal-card">
+    <h2 id="placeModalTitle">Ort</h2>
+    <form id="placeForm">
+      <input type="hidden" id="plId">
+      <label class="field-label" for="plName" data-i18n="placeName">Name</label>
+      <input id="plName" class="input" type="text" required>
+      <label class="field-label" for="plAddress" data-i18n="placeAddress">Adresse / Ort</label>
+      <input id="plAddress" class="input" type="text" required>
+      <div class="action-grid">
+        <button type="submit" class="btn btn-primary" data-i18n="save">Speichern</button>
+        <button type="button" class="btn btn-ghost" id="placeCancel" data-i18n="cancel">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Route Modal -->
+<div class="modal" id="routeModal" hidden>
+  <div class="modal-card">
+    <h2 id="routeModalTitle">Route</h2>
+    <form id="routeForm">
+      <input type="hidden" id="rtId">
+      <label class="field-label" for="rtName" data-i18n="routeName">Routenname</label>
+      <input id="rtName" class="input" type="text" required>
+      <label class="field-label" for="rtCustomer" data-i18n="routeCustomer">Kunde</label>
+      <input id="rtCustomer" class="input" type="text">
+      <label class="field-label" for="rtDistance" data-i18n="routeDistance">Strecke (einfache Fahrt, km)</label>
+      <input id="rtDistance" class="input" type="number" min="0" step="0.1" inputmode="decimal" required>
+      <label class="switch-row">
+        <input type="checkbox" id="rtRoundTrip" checked>
+        <span data-i18n="roundTripLabel">Hin- und Rückfahrt</span>
+      </label>
+      <div class="action-grid">
+        <button type="submit" class="btn btn-primary" data-i18n="save">Speichern</button>
+        <button type="button" class="btn btn-ghost" id="routeCancel" data-i18n="cancel">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+<script src="app.js"></script>
 </body>
 </html>

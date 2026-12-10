@@ -1,4 +1,7 @@
-const CACHE_NAME = 'travelcalc-v6';
+/* TravelCalc v3.0 Service Worker.
+   Cache-first nur für lokale App Dateien. Keine Netzwerk Regeln für
+   entfernte APIs. Nominatim und OSRM werden nie gecacht (immer Netz). */
+const CACHE_NAME = 'travelcalc-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -6,59 +9,48 @@ const ASSETS_TO_CACHE = [
   './app.js',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap'
+  './icons/icon-512.png'
 ];
 
-// Install — cache app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
   self.skipWaiting();
 });
 
-// Activate — clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      );
-    })
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+    ))
   );
   self.clients.claim();
 });
 
-// Fetch — cache-first for app shell, network-first for API calls
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-
-  // Network-first for API calls
-  if (url.hostname.includes('tankerkoenig') ||
-      url.hostname.includes('googleapis.com/maps') ||
-      url.hostname.includes('corsproxy')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => response)
-        .catch(() => caches.match(event.request))
-    );
+  // Externe APIs und das Backend nie cachen
+  if (url.hostname.includes('nominatim.openstreetmap.org') ||
+      url.hostname.includes('router.project-osrm.org') ||
+      url.hostname.includes('script.google.com') ||
+      url.hostname.includes('script.googleusercontent.com')) {
     return;
   }
-
-  // Cache-first for everything else
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        // Cache new resources dynamically
-        if (response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    })
-  );
+  // Cache-first nur für lokale Dateien
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
+  }
 });
