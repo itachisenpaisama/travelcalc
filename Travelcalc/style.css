@@ -24,6 +24,11 @@
 
 * { box-sizing: border-box; }
 
+/* Fix: der Browser versteckt [hidden] nur, wenn kein eigenes display
+   gesetzt ist. .modal, .badge und .result-row setzen display, deshalb
+   waren alle Modale beim Laden sichtbar. Diese Regel gewinnt immer. */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
