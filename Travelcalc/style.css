@@ -296,6 +296,9 @@ textarea.input { height: auto; min-height: 80px; resize: vertical; }
 .result-grand { border-top: 2px solid var(--foreground); margin-top: 4px; padding-top: 12px; }
 .result-grand dt, .result-grand dd { font-weight: 700; font-size: 1.1rem; }
 
+/* ---------- Startseite ---------- */
+.home-actions { display: grid; gap: 8px; margin-bottom: 12px; }
+
 /* ---------- KPIs ---------- */
 .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .kpi {

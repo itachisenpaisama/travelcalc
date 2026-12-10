@@ -47,6 +47,11 @@ function defaultRoutes() {
 var I18N = {
   de: {
     calcTitle: 'Rechner', calcSubtitle: 'Strecke, Pauschalen und Kraftstoff. Mit PIN auch eine komplette Stunde buchen.',
+    homeTitle: 'TravelCalc', homeSubtitle: 'Stunden buchen, Fahrten im Blick, Abrechnung leicht gemacht.',
+    homeMonth: 'Diesen Monat', homeLessons: 'Stunden', homeRevenue: 'Umsatz', homeKm: 'Kilometer', homeTrips: 'Fahrten',
+    homeNext: 'Nächste Stunde', homeNoNext: 'Keine Stunde geplant. Buche deine erste Stunde.',
+    homeBook: 'Stunde buchen', homeLog: 'Fahrtenbuch ansehen',
+    homeEmpty: 'Noch nichts da. Sobald du eine Stunde buchst oder eine Fahrt speicherst, steht sie hier.',
     presetLabel: 'Route laden', presetPlaceholder: 'Route wählen …',
     customerLabel: 'Kunde / Schüler', customerPlaceholder: 'Name eingeben',
     crmActive: 'Schüler aus Datenbank', crmLocked: 'PIN eingeben, um Schüler zu laden.',
@@ -110,12 +115,17 @@ var I18N = {
     pinTitle: 'Schülerdaten freischalten', pinHint: 'Gleiche PIN wie in der MatheCoach Verwaltung. Danach sind Schülerliste und Stunde buchen freigeschaltet, bis der Tab geschlossen wird.',
     pinWrong: 'PIN falsch. Bitte erneut versuchen.', pinOk: 'Freischalten', pinLogout: 'Schülerdaten sperren',
     cancel: 'Abbrechen', save: 'Speichern', editTourTitle: 'Tour bearbeiten',
-    navCalc: 'Rechner', navAccounting: 'Fahrtenbuch', navRoutes: 'Orte & Routen', navProfiles: 'Fahrzeuge', navSettings: 'Optionen',
+    navHome: 'Start', navCalc: 'Rechner', navAccounting: 'Fahrtenbuch', navRoutes: 'Orte & Routen', navProfiles: 'Fahrzeuge', navSettings: 'Optionen',
     loadError: 'Daten konnten nicht geladen werden.', saveError: 'Speichern fehlgeschlagen. Bitte erneut versuchen.',
     monthAll: 'Alle Touren'
   },
   en: {
     calcTitle: 'Calculator', calcSubtitle: 'Distance, flat rates and fuel. With PIN you can also book a complete lesson.',
+    homeTitle: 'TravelCalc', homeSubtitle: 'Book lessons, track trips, billing made easy.',
+    homeMonth: 'This month', homeLessons: 'Lessons', homeRevenue: 'Revenue', homeKm: 'Kilometres', homeTrips: 'Trips',
+    homeNext: 'Next lesson', homeNoNext: 'No lesson planned. Book your first lesson.',
+    homeBook: 'Book a lesson', homeLog: 'View trip log',
+    homeEmpty: 'Nothing here yet. Once you book a lesson or save a trip, it shows up here.',
     presetLabel: 'Load route', presetPlaceholder: 'Choose a route …',
     customerLabel: 'Customer / Student', customerPlaceholder: 'Enter a name',
     crmActive: 'Student from database', crmLocked: 'Enter the PIN to load students.',
@@ -179,7 +189,7 @@ var I18N = {
     pinTitle: 'Unlock student data', pinHint: 'Same PIN as in the MatheCoach admin. Afterwards the student list and lesson booking stay unlocked until the tab is closed.',
     pinWrong: 'Wrong PIN. Please try again.', pinOk: 'Unlock', pinLogout: 'Lock student data',
     cancel: 'Cancel', save: 'Save', editTourTitle: 'Edit trip',
-    navCalc: 'Calculator', navAccounting: 'Trip log', navRoutes: 'Places & routes', navProfiles: 'Vehicles', navSettings: 'Options',
+    navHome: 'Home', navCalc: 'Calculator', navAccounting: 'Trip log', navRoutes: 'Places & routes', navProfiles: 'Vehicles', navSettings: 'Options',
     loadError: 'Data could not be loaded.', saveError: 'Saving failed. Please try again.',
     monthAll: 'All trips'
   }
@@ -360,9 +370,49 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
   document.querySelectorAll('.bottom-nav-item').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
   window.scrollTo(0, 0);
+  if (name === 'home') renderHome();
   if (name === 'accounting') renderAccounting();
   if (name === 'routes') renderPlacesRoutes();
   if (name === 'profiles') renderProfiles();
+}
+
+/* ---------------- Startseite ---------------- */
+function renderHome() {
+  var mk = monthKeyOf(todayISO());
+  var list = state.tours.filter(function (x) { return x.monthKey === mk; });
+  var lessons = 0, revenue = 0, km = 0;
+  list.forEach(function (x) {
+    km += num(x.effectiveDistance, 0);
+    if (x.sessionId) {
+      lessons++;
+      revenue += num(x.lessonTotal, num(x.totalCost, 0) + num(x.sessionFee, 0));
+    }
+  });
+  var cards = [
+    [t('homeLessons'), String(lessons), list.length + ' ' + t('homeTrips')],
+    [t('homeRevenue'), fmtMoney(revenue), ''],
+    [t('homeKm'), fmtNum(km) + ' km', ''],
+    [t('homeTrips'), String(list.length), '']
+  ];
+  var grid = $('homeKpiGrid');
+  grid.innerHTML = '';
+  cards.forEach(function (c) {
+    var div = document.createElement('div');
+    div.className = 'kpi';
+    var l = document.createElement('div'); l.className = 'kpi-label'; l.textContent = c[0];
+    var v = document.createElement('div'); v.className = 'kpi-value'; v.textContent = c[1];
+    var s = document.createElement('div'); s.className = 'kpi-sub'; s.textContent = c[2];
+    div.appendChild(l); div.appendChild(v); div.appendChild(s);
+    grid.appendChild(div);
+  });
+  $('homeEmpty').hidden = list.length > 0;
+  var today = todayISO();
+  var upcoming = state.tours.filter(function (x) { return x.sessionId && x.date >= today; });
+  upcoming.sort(function (a, b) { return (a.date + ' ' + (a.sessTime || '')).localeCompare(b.date + ' ' + (b.sessTime || '')); });
+  var next = upcoming[0];
+  $('homeNextText').textContent = next
+    ? fmtDate(next.date) + ' · ' + (next.sessTime || '') + ' · ' + (next.studentName || next.customer) + (next.sessSubject ? ' · ' + next.sessSubject : '')
+    : t('homeNoNext');
 }
 
 /* ---------------- Rechner ---------------- */
@@ -1485,10 +1535,13 @@ function handleUrlParams() {
       state.pendingStudentId = studentId;
     }
   }
+  if (name || dest || dist || studentId) showView('calculator');
   renderCalc();
 }
 function bindEvents() {
-  $('logoBtn').addEventListener('click', function () { showView('calculator'); });
+  $('logoBtn').addEventListener('click', function () { showView('home'); });
+  $('homeBtnBook').addEventListener('click', function () { showView('calculator'); });
+  $('homeBtnLog').addEventListener('click', function () { showView('accounting'); });
   $('profileBadge').addEventListener('click', function () { showView('profiles'); });
   document.querySelectorAll('.bottom-nav-item').forEach(function (b) {
     b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
@@ -1683,6 +1736,7 @@ function init() {
   applyProfileToCalc(activeProfile());
   if (state.unlocked) loadStudents();
   handleUrlParams();
+  renderHome();
   if ('serviceWorker' in navigator && navigator.serviceWorker) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});

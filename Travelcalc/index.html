@@ -30,8 +30,32 @@
 
 <main class="container">
 
+  <!-- ============ START ============ -->
+  <section class="view active" id="view-home">
+    <div class="view-header">
+      <h1 data-i18n="homeTitle">TravelCalc</h1>
+      <p class="view-subtitle" data-i18n="homeSubtitle">Stunden buchen, Fahrten im Blick, Abrechnung leicht gemacht.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="homeMonth">Diesen Monat</div>
+      <div class="kpi-grid" id="homeKpiGrid"></div>
+      <p class="hint" id="homeEmpty" hidden data-i18n="homeEmpty">Noch nichts da. Sobald du eine Stunde buchst oder eine Fahrt speicherst, steht sie hier.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="homeNext">Nächste Stunde</div>
+      <p class="hint" id="homeNextText"></p>
+    </div>
+
+    <div class="home-actions">
+      <button type="button" class="btn btn-primary btn-block" id="homeBtnBook" data-i18n="homeBook">Stunde buchen</button>
+      <button type="button" class="btn btn-outline btn-block" id="homeBtnLog" data-i18n="homeLog">Fahrtenbuch ansehen</button>
+    </div>
+  </section>
+
   <!-- ============ RECHNER ============ -->
-  <section class="view active" id="view-calculator">
+  <section class="view" id="view-calculator">
     <div class="view-header">
       <h1 data-i18n="calcTitle">Rechner</h1>
       <p class="view-subtitle" data-i18n="calcSubtitle">Strecke, Pauschalen und Kraftstoff. Mit PIN auch eine komplette Stunde buchen.</p>
@@ -270,7 +294,8 @@
 </main>
 
 <nav class="bottom-nav">
-  <button type="button" class="bottom-nav-item active" data-view="calculator"><span class="nav-icon">▤</span><span data-i18n="navCalc">Rechner</span></button>
+  <button type="button" class="bottom-nav-item active" data-view="home"><span class="nav-icon">⌂</span><span data-i18n="navHome">Start</span></button>
+  <button type="button" class="bottom-nav-item" data-view="calculator"><span class="nav-icon">▤</span><span data-i18n="navCalc">Rechner</span></button>
   <button type="button" class="bottom-nav-item" data-view="accounting"><span class="nav-icon">▦</span><span data-i18n="navAccounting">Fahrtenbuch</span></button>
   <button type="button" class="bottom-nav-item" data-view="routes"><span class="nav-icon">⌖</span><span data-i18n="navRoutes">Orte &amp; Routen</span></button>
   <button type="button" class="bottom-nav-item" data-view="profiles"><span class="nav-icon">▣</span><span data-i18n="navProfiles">Fahrzeuge</span></button>
